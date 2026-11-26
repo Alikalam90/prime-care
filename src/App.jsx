@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import './App.css'
@@ -48,6 +48,12 @@ const process = [
   'Review delivery and address feedback.',
 ]
 
+const commitments = [
+  { quote: 'We listen first, then shape a practical service plan around the needs of each site.', label: 'Listen first' },
+  { quote: 'Scope, staffing, schedules and responsibilities are agreed clearly before service begins.', label: 'Agree the details' },
+  { quote: 'Open communication and regular feedback help us keep improving how we serve.', label: 'Keep improving' },
+]
+
 function Mark({ compact = false }) {
   return <a className={`brand ${compact ? 'brand--compact' : ''}`} href="#home" aria-label="Prime Care home">
     <span className="brand__seal"><span>PC</span></span>
@@ -63,6 +69,47 @@ function FlipButton({ href, label, arrow = '↗', className = '', onClick, targe
       {rotations.map((rotation, index) => <span className="flip-button__face" style={{ transform: `rotateX(${rotation}deg) translateZ(28px)` }} aria-hidden="true" key={index}><span className="flip-button__content">{label}<span>{arrow}</span></span><span className="flip-button__gloss" /></span>)}
     </span>
   </a>
+}
+
+function CommitmentsSlider() {
+  const [active, setActive] = useState(0)
+  const [paused, setPaused] = useState(false)
+  const [hovered, setHovered] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const slideRef = useRef(null)
+  const reducedMotion = useRef(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+
+  useEffect(() => {
+    if (paused || hovered || focused || reducedMotion.current) return undefined
+    const timer = window.setInterval(() => setActive((index) => (index + 1) % commitments.length), 6000)
+    return () => window.clearInterval(timer)
+  }, [active, paused, hovered, focused])
+
+  useLayoutEffect(() => {
+    if (!slideRef.current || reducedMotion.current) return
+    gsap.fromTo(slideRef.current, { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: 'power2.out' })
+  }, [active])
+
+  const move = (offset) => setActive((index) => (index + offset + commitments.length) % commitments.length)
+  const selected = commitments[active]
+
+  return <section className="commitments section section--soft" id="testimonials" aria-label="Client commitments">
+    <div className="container commitments__grid">
+      <div className="commitments__intro" data-reveal><p className="eyebrow"><span /> 08 — Our commitment</p><h2>Client stories,<br /><em>in time.</em></h2><p>Prime Care is preparing its proposed services and has no client testimonials to share yet. For now, these are the commitments we intend to bring to every service arrangement.</p></div>
+      <div className="commitment-slider" data-reveal onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} onFocusCapture={() => setFocused(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}>
+        <div className="commitment-slider__top"><span>THE PRIME CARE COMMITMENT</span><span>{String(active + 1).padStart(2, '0')} <i>/</i> {String(commitments.length).padStart(2, '0')}</span></div>
+        <div className="commitment-slider__body" ref={slideRef} key={selected.label}>
+          <span className="commitment-slider__quote" aria-hidden="true">“</span>
+          <blockquote>{selected.quote}</blockquote>
+          <p><span /> {selected.label}</p>
+        </div>
+        <div className="commitment-slider__bottom">
+          <div className="commitment-slider__dots" role="group" aria-label="Choose a commitment">{commitments.map((commitment, index) => <button type="button" key={commitment.label} aria-label={`Show commitment ${index + 1}: ${commitment.label}`} aria-current={index === active ? 'true' : undefined} onClick={() => setActive(index)}><span /></button>)}</div>
+          <div className="commitment-slider__controls"><button type="button" aria-label={paused ? 'Play automatic slider' : 'Pause automatic slider'} onClick={() => setPaused(!paused)}>{paused ? 'Play' : 'Pause'} <span aria-hidden="true">{paused ? '▶' : 'Ⅱ'}</span></button><button type="button" aria-label="Previous commitment" onClick={() => move(-1)}>←</button><button type="button" aria-label="Next commitment" onClick={() => move(1)}>→</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
 }
 
 function Icon({ name }) {
@@ -151,7 +198,7 @@ function App() {
       <div className="container header__inner"><Mark />
         <button className="menu-toggle" type="button" aria-expanded={menuOpen} aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={() => setMenuOpen(!menuOpen)}><span /><span /></button>
         <nav className={menuOpen ? 'nav nav--open' : 'nav'} aria-label="Main navigation">
-          <a href="#about" onClick={closeMenu}>About</a><a href="#services" onClick={closeMenu}>Services</a><a href="#industries" onClick={closeMenu}>Industries</a><a href="#process" onClick={closeMenu}>Our process</a>
+          <a href="#about" onClick={closeMenu}>About</a><a href="#services" onClick={closeMenu}>Services</a><a href="#industries" onClick={closeMenu}>Industries</a><a href="#process" onClick={closeMenu}>Our process</a><a href="#testimonials" onClick={closeMenu}>Testimonials</a>
           <FlipButton className="flip-button--outline nav__contact" href="#contact" label="Contact" onClick={closeMenu} />
         </nav>
       </div>
@@ -230,8 +277,10 @@ function App() {
         </div>
       </section>
 
+      <CommitmentsSlider />
+
       <section className="contact section" id="contact">
-        <div className="container contact__grid"><div data-reveal><p className="eyebrow"><span /> 08 — Contact us</p><h2>Let’s talk about<br /><em>your facility.</em></h2><p>Tell us what your space needs. We’ll listen, understand the site and discuss a practical next step.</p><FlipButton className="flip-button--primary" href="https://wa.me/923323650456" target="_blank" rel="noreferrer" label="Chat on WhatsApp" /></div>
+        <div className="container contact__grid"><div data-reveal><p className="eyebrow"><span /> 09 — Contact us</p><h2>Let’s talk about<br /><em>your facility.</em></h2><p>Tell us what your space needs. We’ll listen, understand the site and discuss a practical next step.</p><FlipButton className="flip-button--primary" href="https://wa.me/923323650456" target="_blank" rel="noreferrer" label="Chat on WhatsApp" /></div>
           <div className="contact-details" data-reveal><a className="arrow-hover" href="tel:+923323650456"><span>PHONE / WHATSAPP</span><strong>0332 365 0456</strong><b data-arrow-icon aria-hidden="true">↗</b></a><a className="arrow-hover" href="mailto:yousuf@primecareifs.com"><span>EMAIL</span><strong>yousuf@primecareifs.com</strong><b data-arrow-icon aria-hidden="true">↗</b></a><a className="arrow-hover" href="mailto:info@primecareifs.com"><span>GENERAL ENQUIRIES</span><strong>info@primecareifs.com</strong><b data-arrow-icon aria-hidden="true">↗</b></a><a className="arrow-hover" href="https://primecareifs.com" target="_blank" rel="noreferrer"><span>WEBSITE</span><strong>primecareifs.com</strong><b data-arrow-icon aria-hidden="true">↗</b></a><div className="contact-details__address"><span>OFFICE ADDRESS</span><strong>To be confirmed</strong><small>Karachi, Pakistan</small></div></div>
         </div>
       </section>

@@ -1,0 +1,2 @@
+# This is a Vite/React project and has no Python package requirements.
+# Install JavaScript dependencies with: npm ci
